@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>コンビニ棚補充ゲーム</title>
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8398161859137802"
+ crossorigin="anonymous"></script>
+
+<style>
+body{margin:0;font-family:sans-serif;background:#eef3f7;text-align:center;}
+header{background:#263238;color:white;padding:18px;}
+.side-ad{position:fixed;top:120px;width:160px;z-index:999;}
+.left-ad{left:10px;}
+.right-ad{right:10px;}
+.ad-top{max-width:900px;margin:15px auto;}
+.game{max-width:950px;margin:20px auto;background:white;padding:20px;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.15);}
+.status{display:flex;justify-content:space-around;flex-wrap:wrap;gap:10px;font-size:20px;font-weight:bold;}
+.product{margin:25px auto;padding:24px;width:280px;background:#fffdf3;border:4px solid #444;border-radius:18px;box-shadow:0 5px 12px rgba(0,0,0,.18);}
+.product .icon{font-size:52px;}
+.product .item{font-size:25px;font-weight:bold;margin-top:10px;}
+.question{font-size:22px;font-weight:bold;margin:20px 0;}
+.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+.choice{padding:18px 10px;border:none;border-radius:14px;font-size:19px;font-weight:bold;cursor:pointer;background:#1976d2;color:white;}
+.choice:hover{background:#0d47a1;}
+.choice:disabled{opacity:.65;cursor:not-allowed;}
+#message{min-height:35px;margin-top:18px;font-size:24px;font-weight:bold;}
+.correct{color:green;}
+.wrong{color:red;}
+.restart{margin-top:20px;padding:12px 30px;font-size:18px;border:none;border-radius:10px;background:#333;color:white;cursor:pointer;}
+@media(max-width:1200px){.side-ad{display:none;}}
+@media(max-width:700px){.choices{grid-template-columns:1fr;}.status{font-size:16px;}.product{width:220px;}}
+</style>
+</head>
+
+<body>
+
+<div class="side-ad left-ad">
+<ins class="adsbygoogle"
+ style="display:block"
+ data-ad-client="ca-pub-8398161859137802"
+ data-ad-slot="5599163841"
+ data-ad-format="auto"
+ data-full-width-responsive="true"></ins>
+<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<div class="side-ad right-ad">
+<ins class="adsbygoogle"
+ style="display:block"
+ data-ad-client="ca-pub-8398161859137802"
+ data-ad-slot="5599163841"
+ data-ad-format="auto"
+ data-full-width-responsive="true"></ins>
+<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<header>
+  <h1>🏪 コンビニ棚補充ゲーム</h1>
+  <p>商品を正しい売り場の棚に補充しよう！</p>
+</header>
+
+<div class="ad-top">
+<ins class="adsbygoogle"
+ style="display:block"
+ data-ad-client="ca-pub-8398161859137802"
+ data-ad-slot="5599163841"
+ data-ad-format="auto"
+ data-full-width-responsive="true"></ins>
+<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<div class="game">
+
+  <div class="status">
+    <div>問題：<span id="qnum">1</span> / 100</div>
+    <div>スコア：<span id="score">0</span></div>
+    <div>ミス：<span id="miss">0</span></div>
+  </div>
+
+  <div class="product">
+    <div class="icon" id="productIcon">🏪</div>
+    <div class="item" id="productItem">読み込み中</div>
+  </div>
+
+  <div class="question">この商品はどの棚に補充する？</div>
+
+  <div class="choices" id="choices"></div>
+
+  <div id="message"></div>
+
+  <button class="restart" onclick="restartGame()">もう一度遊ぶ</button>
+
+</div>
+
+<script>
+const quizData = [
+  { item:"おにぎり", icon:"🍙", answer:"おにぎり・弁当棚", choices:["おにぎり・弁当棚","飲料棚","日用品棚","雑誌棚"] },
+  { item:"幕の内弁当", icon:"🍱", answer:"おにぎり・弁当棚", choices:["冷凍食品棚","おにぎり・弁当棚","お菓子棚","レジ横"] },
+  { item:"サンドイッチ", icon:"🥪", answer:"パン・サンド棚", choices:["パン・サンド棚","飲料棚","日用品棚","雑誌棚"] },
+  { item:"メロンパン", icon:"🥐", answer:"パン・サンド棚", choices:["お菓子棚","パン・サンド棚","冷凍食品棚","レジ横"] },
+
+  { item:"ペットボトルのお茶", icon:"🍵", answer:"飲料棚", choices:["飲料棚","お菓子棚","日用品棚","雑誌棚"] },
+  { item:"缶コーヒー", icon:"☕", answer:"飲料棚", choices:["パン・サンド棚","飲料棚","レジ横","冷凍食品棚"] },
+  { item:"炭酸ジュース", icon:"🥤", answer:"飲料棚", choices:["飲料棚","おにぎり・弁当棚","日用品棚","雑誌棚"] },
+  { item:"ミネラルウォーター", icon:"💧", answer:"飲料棚", choices:["冷凍食品棚","飲料棚","お菓子棚","レジ横"] },
+
+  { item:"ポテトチップス", icon:"🥔", answer:"お菓子棚", choices:["お菓子棚","飲料棚","日用品棚","雑誌棚"] },
+  { item:"チョコレート", icon:"🍫", answer:"お菓子棚", choices:["パン・サンド棚","お菓子棚","冷凍食品棚","おにぎり・弁当棚"] },
+  { item:"グミ", icon:"🍬", answer:"お菓子棚", choices:["日用品棚","お菓子棚","雑誌棚","飲料棚"] },
+  { item:"せんべい", icon:"🍘", answer:"お菓子棚", choices:["お菓子棚","レジ横","冷凍食品棚","日用品棚"] },
+
+  { item:"アイスクリーム", icon:"🍨", answer:"冷凍食品棚", choices:["飲料棚","冷凍食品棚","雑誌棚","日用品棚"] },
+  { item:"冷凍チャーハン", icon:"🍚", answer:"冷凍食品棚", choices:["おにぎり・弁当棚","冷凍食品棚","お菓子棚","レジ横"] },
+  { item:"冷凍餃子", icon:"🥟", answer:"冷凍食品棚", choices:["パン・サンド棚","冷凍食品棚","飲料棚","雑誌棚"] },
+  { item:"氷", icon:"🧊", answer:"冷凍食品棚", choices:["冷凍食品棚","日用品棚","お菓子棚","レジ横"] },
+
+  { item:"歯ブラシ", icon:"🪥", answer:"日用品棚", choices:["日用品棚","飲料棚","雑誌棚","お菓子棚"] },
+  { item:"ティッシュ", icon:"🧻", answer:"日用品棚", choices:["パン・サンド棚","日用品棚","冷凍食品棚","レジ横"] },
+  { item:"電池", icon:"🔋", answer:"日用品棚", choices:["日用品棚","お菓子棚","飲料棚","雑誌棚"] },
+  { item:"洗剤", icon:"🧴", answer:"日用品棚", choices:["冷凍食品棚","日用品棚","おにぎり・弁当棚","レジ横"] },
+
+  { item:"漫画雑誌", icon:"📚", answer:"雑誌棚", choices:["雑誌棚","飲料棚","日用品棚","お菓子棚"] },
+  { item:"新聞", icon:"📰", answer:"雑誌棚", choices:["パン・サンド棚","雑誌棚","冷凍食品棚","レジ横"] },
+  { item:"週刊誌", icon:"📖", answer:"雑誌棚", choices:["雑誌棚","飲料棚","お菓子棚","日用品棚"] },
+  { item:"旅行ガイド", icon:"🗺️", answer:"雑誌棚", choices:["日用品棚","雑誌棚","冷凍食品棚","おにぎり・弁当棚"] },
+
+  { item:"からあげ棒", icon:"🍗", answer:"レジ横", choices:["レジ横","飲料棚","雑誌棚","日用品棚"] },
+  { item:"肉まん", icon:"🥟", answer:"レジ横", choices:["おにぎり・弁当棚","レジ横","お菓子棚","冷凍食品棚"] },
+  { item:"フランクフルト", icon:"🌭", answer:"レジ横", choices:["パン・サンド棚","飲料棚","レジ横","雑誌棚"] },
+  { item:"ホットコーヒーカップ", icon:"☕", answer:"レジ横", choices:["レジ横","日用品棚","冷凍食品棚","お菓子棚"] },
+
+  { item:"カップラーメン", icon:"🍜", answer:"カップ麺棚", choices:["カップ麺棚","飲料棚","雑誌棚","日用品棚"] },
+  { item:"焼きそばカップ", icon:"🍝", answer:"カップ麺棚", choices:["お菓子棚","カップ麺棚","冷凍食品棚","レジ横"] },
+  { item:"味噌汁カップ", icon:"🥣", answer:"カップ麺棚", choices:["カップ麺棚","パン・サンド棚","飲料棚","雑誌棚"] },
+  { item:"スープ春雨", icon:"🥣", answer:"カップ麺棚", choices:["日用品棚","カップ麺棚","冷凍食品棚","お菓子棚"] },
+
+  { item:"マスク", icon:"😷", answer:"日用品棚", choices:["日用品棚","飲料棚","お菓子棚","雑誌棚"] },
+  { item:"栄養ドリンク", icon:"🧃", answer:"飲料棚", choices:["飲料棚","日用品棚","レジ横","冷凍食品棚"] },
+  { item:"プリン", icon:"🍮", answer:"デザート棚", choices:["デザート棚","お菓子棚","雑誌棚","日用品棚"] },
+  { item:"ヨーグルト", icon:"🥛", answer:"デザート棚", choices:["飲料棚","デザート棚","冷凍食品棚","レジ横"] },
+  { item:"シュークリーム", icon:"🍰", answer:"デザート棚", choices:["デザート棚","パン・サンド棚","お菓子棚","日用品棚"] },
+  { item:"ゼリー", icon:"🍮", answer:"デザート棚", choices:["雑誌棚","デザート棚","飲料棚","冷凍食品棚"] }
+];
+
+while(quizData.length < 100){
+  quizData.push(...quizData.slice(0, quizData.length));
+}
+quizData.length = 100;
+
+let questions = [];
+let currentIndex = 0;
+let score = 0;
+let miss = 0;
+let answered = false;
+
+const qnumEl = document.getElementById("qnum");
+const scoreEl = document.getElementById("score");
+const missEl = document.getElementById("miss");
+const itemEl = document.getElementById("productItem");
+const iconEl = document.getElementById("productIcon");
+const choicesEl = document.getElementById("choices");
+const messageEl = document.getElementById("message");
+
+function shuffle(array){
+  return array.sort(() => Math.random() - 0.5);
+}
+
+function startGame(){
+  questions = shuffle([...quizData]);
+  currentIndex = 0;
+  score = 0;
+  miss = 0;
+  scoreEl.textContent = score;
+  missEl.textContent = miss;
+  showQuestion();
+}
+
+function showQuestion(){
+  answered = false;
+  messageEl.textContent = "";
+  messageEl.className = "";
+
+  if(currentIndex >= questions.length){
+    itemEl.textContent = "補充完了";
+    iconEl.textContent = "🎉";
+    choicesEl.innerHTML = "";
+    messageEl.innerHTML = `ゲーム終了！<br>スコア：${score}点`;
+    return;
+  }
+
+  const q = questions[currentIndex];
+
+  qnumEl.textContent = currentIndex + 1;
+  itemEl.textContent = q.item;
+  iconEl.textContent = q.icon;
+  choicesEl.innerHTML = "";
+
+  shuffle([...q.choices]).forEach(choice => {
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.textContent = choice;
+    btn.onclick = () => checkAnswer(choice);
+    choicesEl.appendChild(btn);
+  });
+}
+
+function checkAnswer(choice){
+  if(answered) return;
+  answered = true;
+
+  const q = questions[currentIndex];
+  document.querySelectorAll(".choice").forEach(btn => btn.disabled = true);
+
+  if(choice === q.answer){
+    score += 10;
+    messageEl.textContent = "✅ 正解！次の商品へ";
+    messageEl.className = "correct";
+  }else{
+    miss++;
+    messageEl.textContent = `❌ ミス！正解は「${q.answer}」`;
+    messageEl.className = "wrong";
+  }
+
+  scoreEl.textContent = score;
+  missEl.textContent = miss;
+
+  setTimeout(() => {
+    currentIndex++;
+    showQuestion();
+  }, 900);
+}
+
+function restartGame(){
+  startGame();
+}
+
+startGame();
+</script>
+
+</body>
+</html>
